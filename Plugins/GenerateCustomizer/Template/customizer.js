@@ -291,8 +291,11 @@ function valueFor(parameter) {
             if (parameter.maximum !== undefined) result = Math.min(result, parameter.maximum);
             return result;
         }
-        default:
-            return String(value);
+        default: {
+            const text = String(value);
+            // A value from elsewhere, such as an older page, is cut to the limit without splitting a character
+            return parameter.maxLength !== undefined ? [...text].slice(0, parameter.maxLength).join("") : text;
+        }
     }
 }
 
@@ -435,7 +438,10 @@ function field(parameter, index) {
             break;
         }
         default: {
-            const input = Object.assign(document.createElement("input"), { type: "text", id });
+            const input = parameter.multiline
+                ? Object.assign(document.createElement("textarea"), { id, rows: 3 })
+                : Object.assign(document.createElement("input"), { type: "text", id });
+            if (parameter.maxLength !== undefined) input.maxLength = parameter.maxLength;
             // Rebuild while typing, like a slider while it's dragged; requestBuild waits for a pause
             input.addEventListener("input", () => update(parameter.key, input.value));
             control.append(input);

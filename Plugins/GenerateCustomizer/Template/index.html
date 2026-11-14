@@ -115,13 +115,14 @@
   .field .control { margin-top: 8px; display: flex; align-items: center; gap: 10px; }
 
   input[type="range"] { flex: 1; accent-color: var(--accent); min-width: 0; }
-  input[type="number"], input[type="text"], select {
+  input[type="number"], input[type="text"], textarea, select {
     font: inherit; font-size: 14px; color: var(--text); background: var(--bg);
     border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px;
   }
   input[type="number"] { width: 84px; text-align: right; font-variant-numeric: tabular-nums; }
-  input[type="text"], select { width: 100%; }
-  input:focus-visible, select:focus-visible, button:focus-visible {
+  input[type="text"], textarea, select { width: 100%; }
+  textarea { resize: vertical; line-height: 1.4; }
+  input:focus-visible, textarea:focus-visible, select:focus-visible, button:focus-visible {
     outline: 2px solid var(--accent); outline-offset: 1px;
   }
   .unit { color: var(--muted); font-size: 13px; margin-left: -6px; }

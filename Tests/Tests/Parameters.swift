@@ -521,6 +521,27 @@ struct ParameterTests {
         #expect(encoded?[1]["unit"] == nil)
     }
 
+    @Test func `Text parameters can be multiline and limited in length`() throws {
+        @Parameter("Label", multiline: true, maxLength: 60, description: "Printed on the lid") var label = "Spices"
+        @Parameter("Name", maxLength: 12) var name = "Ada"
+        @Parameter("Note", multiline: true) var note = "One\nTwo"
+        @Parameter("Plain") var plain = "Text"
+
+        #expect(_label.descriptor.multiline && _label.descriptor.maxLength == 60)
+        #expect(_label.descriptor.kind == .text && _label.descriptor.description == "Printed on the lid")
+        #expect(!_name.descriptor.multiline && _name.descriptor.maxLength == 12)
+        #expect(_note.descriptor.multiline && _note.descriptor.maxLength == nil)
+        #expect(_note.descriptor.defaultValue == "One\nTwo")
+        #expect(!_plain.descriptor.multiline && _plain.descriptor.maxLength == nil)
+
+        // Customizers read them from the parameter list, which leaves them out when they're not set
+        let descriptors = [_label.descriptor, _name.descriptor, _plain.descriptor]
+        let encoded = try JSONSerialization.jsonObject(with: JSONEncoder().encode(descriptors)) as? [[String: Any]]
+        #expect(encoded?[0]["multiline"] as? Bool == true && encoded?[0]["maxLength"] as? Int == 60)
+        #expect(encoded?[1]["multiline"] == nil && encoded?[1]["maxLength"] as? Int == 12)
+        #expect(encoded?[2]["multiline"] == nil && encoded?[2]["maxLength"] == nil)
+    }
+
     @Test func `Catalog collects parameters from every model without writing files`() async throws {
         let tempDir = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)

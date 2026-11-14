@@ -40,7 +40,13 @@ Each type of parameter gets its own kind of control:
 | `Bool` | A switch |
 | ``Color`` | A color picker |
 | A ``ParameterChoice`` enum | Buttons for up to four cases, a menu for more |
-| `String` | A text field |
+| `String` | A text field, or a text box with several lines for a parameter declared with `multiline: true` |
+
+A text parameter can also limit how many characters visitors can enter, with `maxLength:`:
+
+```swift
+@Parameter("Label", multiline: true, maxLength: 60) var label = "Spices"
+```
 
 A parameter is identified by where it's declared, not by its label, so you're free to reword labels. When you build a model yourself, its parameters have their default values.
 

@@ -12,6 +12,8 @@ internal struct ParameterDescriptor: Sendable, Hashable {
     let step: String?
     let unit: String?
     let description: String?
+    var multiline: Bool = false
+    var maxLength: Int? = nil
 }
 
 extension ParameterDescriptor {
@@ -295,7 +297,7 @@ internal final class ParameterCatalog: Sendable {
 
 extension ParameterDescriptor: Encodable {
     private enum CodingKeys: String, CodingKey {
-        case key, label, type, options, unit, description
+        case key, label, type, options, unit, description, multiline, maxLength
         case defaultValue = "default", minimum, maximum, step
     }
 
@@ -316,6 +318,8 @@ extension ParameterDescriptor: Encodable {
         }
         try container.encodeIfPresent(unit, forKey: .unit)
         try container.encodeIfPresent(description, forKey: .description)
+        if multiline { try container.encode(true, forKey: .multiline) }
+        try container.encodeIfPresent(maxLength, forKey: .maxLength)
         for (value, key) in [(defaultValue, CodingKeys.defaultValue), (minimum, .minimum), (maximum, .maximum), (step, .step)] {
             guard let value else { continue }
             try encode(value, as: key, in: &container)

@@ -63,6 +63,12 @@ import Foundation
     /// What a customizer shows after a number, such as `"mm"` or `"pcs"`, if anything.
     let unit: String?
 
+    /// Whether a customizer offers a text box with several lines, for a text parameter.
+    let multiline: Bool
+
+    /// The most characters a customizer lets a visitor enter, for a text parameter.
+    let maxLength: Int?
+
     /// Creates a parameter with a label and a default value.
     ///
     /// - Parameters:
@@ -177,9 +183,69 @@ import Foundation
                   key: ParameterDescriptor.key(label: label, fileID: fileID, line: line, column: column))
     }
 
+    /// Creates a text parameter with a label, a default value, and how a customizer lets visitors
+    /// enter it.
+    ///
+    /// ```swift
+    /// @Parameter("Label", multiline: true, maxLength: 60) var text = "Spices"
+    /// ```
+    ///
+    /// - Parameters:
+    ///   - wrappedValue: The default value.
+    ///   - label: What a customizer calls the parameter.
+    ///   - multiline: Whether a customizer offers a text box with several lines instead of a single line.
+    ///   - maxLength: The most characters a customizer lets a visitor enter, if there's a limit.
+    ///   - description: A short explanation of what the parameter controls, shown by customizers.
+    ///   - fileID: Where the parameter is declared, which identifies it. Leave this at its default.
+    ///   - line: Where the parameter is declared, which identifies it. Leave this at its default.
+    ///   - column: Where the parameter is declared, which identifies it. Leave this at its default.
+    public init(
+        wrappedValue: Value,
+        _ label: String,
+        multiline: Bool,
+        maxLength: Int? = nil,
+        description: String? = nil,
+        fileID: String = #fileID,
+        line: Int = #line,
+        column: Int = #column
+    ) where Value == String {
+        self.init(label: label, defaultValue: wrappedValue, description: description, minimum: nil, maximum: nil, step: nil,
+                  unit: nil, multiline: multiline, maxLength: maxLength,
+                  key: ParameterDescriptor.key(label: label, fileID: fileID, line: line, column: column))
+    }
+
+    /// Creates a single-line text parameter with a label, a default value, and the most characters
+    /// a customizer lets visitors enter.
+    ///
+    /// ```swift
+    /// @Parameter("Name", maxLength: 12) var name = "Ada"
+    /// ```
+    ///
+    /// - Parameters:
+    ///   - wrappedValue: The default value.
+    ///   - label: What a customizer calls the parameter.
+    ///   - maxLength: The most characters a customizer lets a visitor enter.
+    ///   - description: A short explanation of what the parameter controls, shown by customizers.
+    ///   - fileID: Where the parameter is declared, which identifies it. Leave this at its default.
+    ///   - line: Where the parameter is declared, which identifies it. Leave this at its default.
+    ///   - column: Where the parameter is declared, which identifies it. Leave this at its default.
+    public init(
+        wrappedValue: Value,
+        _ label: String,
+        maxLength: Int,
+        description: String? = nil,
+        fileID: String = #fileID,
+        line: Int = #line,
+        column: Int = #column
+    ) where Value == String {
+        self.init(label: label, defaultValue: wrappedValue, description: description, minimum: nil, maximum: nil, step: nil,
+                  unit: nil, multiline: false, maxLength: maxLength,
+                  key: ParameterDescriptor.key(label: label, fileID: fileID, line: line, column: column))
+    }
+
     private init(
         label: String, defaultValue: Value, description: String?, minimum: Value?, maximum: Value?, step: Value?,
-        unit: String?, key: String
+        unit: String?, multiline: Bool = false, maxLength: Int? = nil, key: String
     ) {
         self.label = label
         self.key = key
@@ -189,6 +255,8 @@ import Foundation
         self.maximum = maximum
         self.step = step
         self.unit = unit
+        self.multiline = multiline
+        self.maxLength = maxLength
         ParameterRecorder.current?.recordDeclaration(descriptor)
     }
 
@@ -212,7 +280,9 @@ import Foundation
             maximum: maximum?.parameterString,
             step: step?.parameterString,
             unit: unit,
-            description: description
+            description: description,
+            multiline: multiline,
+            maxLength: maxLength
         )
     }
 }
