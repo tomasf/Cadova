@@ -291,6 +291,12 @@ function valueFor(parameter) {
             if (parameter.maximum !== undefined) result = Math.min(result, parameter.maximum);
             return result;
         }
+        case "vector": {
+            if (!Array.isArray(value) || value.length !== parameter.dimensions
+                || value.some((component) => typeof component !== "number" || !Number.isFinite(component))) return parameter.default;
+            return value.map((component, axis) => Math.min(
+                Math.max(component, parameter.minimum?.[axis] ?? -Infinity), parameter.maximum?.[axis] ?? Infinity));
+        }
         default: {
             const text = String(value);
             // A value from elsewhere, such as an older page, is cut to the limit without splitting a character
@@ -435,6 +441,40 @@ function field(parameter, index) {
             const unit = parameter.type === "angle" ? "°" : parameter.unit;
             if (unit) control.append(Object.assign(document.createElement("span"), { className: "unit", textContent: unit }));
             setValue = (value) => { number.value = value; if (range) range.value = value; };
+            break;
+        }
+        case "vector": {
+            // A number field for each axis, in a row, each named inside its box. The value is an array,
+            // which the model gets as its components separated by commas.
+            const names = parameter.axisLabels ?? ["X", "Y", "Z"].slice(0, parameter.dimensions);
+            const group = document.createElement("div");
+            group.className = "vector";
+            const inputs = names.map((name, axis) => {
+                // A label around the field, so a click on the axis name focuses it
+                const box = document.createElement("label");
+                box.className = "axis";
+                const input = Object.assign(document.createElement("input"), {
+                    type: "number", step: parameter.step?.[axis] ?? "any",
+                });
+                if (axis === 0) input.id = id;
+                if (parameter.minimum) input.min = parameter.minimum[axis];
+                if (parameter.maximum) input.max = parameter.maximum[axis];
+                input.setAttribute("aria-label", `${parameter.label} ${name}`);
+                input.addEventListener("change", () => {
+                    const current = valueFor(parameter);
+                    if (input.value === "" || !input.checkValidity()) {
+                        input.value = current[axis];
+                        return;
+                    }
+                    update(parameter.key, current.map((component, index) => index === axis ? Number(input.value) : component));
+                });
+                box.append(Object.assign(document.createElement("span"), { textContent: name }), input);
+                group.append(box);
+                return input;
+            });
+            control.append(group);
+            if (parameter.unit) control.append(Object.assign(document.createElement("span"), { className: "unit", textContent: parameter.unit }));
+            setValue = (value) => inputs.forEach((input, axis) => { input.value = value[axis]; });
             break;
         }
         default: {

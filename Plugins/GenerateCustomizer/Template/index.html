@@ -126,6 +126,15 @@
     outline: 2px solid var(--accent); outline-offset: 1px;
   }
   .unit { color: var(--muted); font-size: 13px; margin-left: -6px; }
+  .vector { flex: 1; display: flex; gap: 8px; min-width: 0; }
+  .vector .axis {
+    flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px; padding-left: 8px;
+    background: var(--bg); border: 1px solid var(--line); border-radius: 6px; cursor: text; font-weight: 400;
+  }
+  .vector .axis:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .vector .axis span { color: var(--muted); font-size: 12px; font-weight: 600; white-space: nowrap; }
+  .vector input[type="number"] { flex: 1; width: 0; min-width: 0; border: none; background: transparent; }
+  .vector input[type="number"]:focus-visible { outline: none; }
 
   .segmented { display: flex; width: 100%; border: 1px solid var(--line); border-radius: 7px; overflow: hidden; }
   .segmented button {

@@ -39,6 +39,7 @@ Each type of parameter gets its own kind of control:
 | `Angle` | A number field in degrees, plus a slider when the parameter has a range |
 | `Bool` | A switch |
 | ``Color`` | A color picker |
+| `Vector2D`, `Vector3D` | A number field for each axis, in a row, and the unit after them if the parameter has one |
 | A ``ParameterChoice`` enum | Buttons for up to four cases, a menu for more |
 | `String` | A text field, or a text box with several lines for a parameter declared with `multiline: true` |
 
@@ -46,6 +47,13 @@ A text parameter can also limit how many characters visitors can enter, with `ma
 
 ```swift
 @Parameter("Label", multiline: true, maxLength: 60) var label = "Spices"
+```
+
+A vector parameter applies its range, step and unit to every axis. Its fields are labeled X, Y and Z unless you name them with `axisLabels:`, which takes a label for each axis. To give each axis a range of its own, use `minimum:` and `maximum:` instead:
+
+```swift
+@Parameter("Size", in: 1...200, unit: "mm", axisLabels: ("W", "D", "H")) var size = Vector3D(40, 30, 12)
+@Parameter("Offset", minimum: [-10, 0], maximum: [10, 5], unit: "mm") var offset = Vector2D(0, 2)
 ```
 
 A parameter is identified by where it's declared, not by its label, so you're free to reword labels. When you build a model yourself, its parameters have their default values.

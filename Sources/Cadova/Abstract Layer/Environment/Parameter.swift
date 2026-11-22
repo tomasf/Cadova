@@ -32,7 +32,8 @@ import Foundation
 /// project or group reads it in its own content, it belongs to every model in it. A parameter read
 /// anywhere else outside a model, such as before a `Project`, has its default value.
 ///
-/// Supported types include `Int`, `Double`, `Bool`, `String`, `Angle`, ``Color``, and ``ParameterChoice`` enums;
+/// Supported types include `Int`, `Double`, `Bool`, `String`, `Angle`, ``Color``, `Vector2D`, `Vector3D`, and
+/// ``ParameterChoice`` enums;
 /// see ``ParameterValue`` for details.
 ///
 /// To make and publish a customizer, see <doc:WebCustomizer>.
@@ -68,6 +69,9 @@ import Foundation
 
     /// The most characters a customizer lets a visitor enter, for a text parameter.
     let maxLength: Int?
+
+    /// What a customizer calls each of a vector's fields, if not X, Y and Z.
+    let axisLabels: [String]?
 
     /// Creates a parameter with a label and a default value.
     ///
@@ -243,9 +247,118 @@ import Foundation
                   key: ParameterDescriptor.key(label: label, fileID: fileID, line: line, column: column))
     }
 
+    /// Creates a vector parameter with a label, a default value, and a range, step and unit that
+    /// customizers apply to every axis.
+    ///
+    /// ```swift
+    /// @Parameter("Size", in: 1...200, step: 0.5, unit: "mm", axisLabels: ("W", "D", "H"))
+    /// var size = Vector3D(40, 30, 12)
+    /// ```
+    ///
+    /// - Parameters:
+    ///   - wrappedValue: The default value.
+    ///   - label: What a customizer calls the parameter.
+    ///   - range: The values a customizer offers for each axis.
+    ///   - step: The increment a customizer steps each axis by.
+    ///   - unit: What a customizer shows after the fields, such as `"mm"`.
+    ///   - axisLabels: What a customizer calls each axis's field, in place of X, Y and Z.
+    ///   - description: A short explanation of what the parameter controls, shown by customizers.
+    ///   - fileID: Where the parameter is declared, which identifies it. Leave this at its default.
+    ///   - line: Where the parameter is declared, which identifies it. Leave this at its default.
+    ///   - column: Where the parameter is declared, which identifies it. Leave this at its default.
+    public init(
+        wrappedValue: Value,
+        _ label: String,
+        in range: ClosedRange<Double>,
+        step: Double? = nil,
+        unit: String? = nil,
+        axisLabels: Value.AxisLabels? = nil,
+        description: String? = nil,
+        fileID: String = #fileID,
+        line: Int = #line,
+        column: Int = #column
+    ) where Value: VectorParameterValue {
+        self.init(label: label, defaultValue: wrappedValue, description: description,
+                  minimum: Value(range.lowerBound), maximum: Value(range.upperBound), step: step.map(Value.init),
+                  unit: unit, axisLabels: axisLabels.map(Value.axisLabelList),
+                  key: ParameterDescriptor.key(label: label, fileID: fileID, line: line, column: column))
+    }
+
+    /// Creates a vector parameter with a label, a default value, and a range for each axis.
+    ///
+    /// ```swift
+    /// @Parameter("Offset", minimum: [-10, 0], maximum: [10, 5], unit: "mm")
+    /// var offset = Vector2D(0, 2)
+    /// ```
+    ///
+    /// - Parameters:
+    ///   - wrappedValue: The default value.
+    ///   - label: What a customizer calls the parameter.
+    ///   - minimum: The smallest value a customizer offers for each axis.
+    ///   - maximum: The largest value a customizer offers for each axis.
+    ///   - step: The increment a customizer steps each axis by.
+    ///   - unit: What a customizer shows after the fields, such as `"mm"`.
+    ///   - axisLabels: What a customizer calls each axis's field, in place of X, Y and Z.
+    ///   - description: A short explanation of what the parameter controls, shown by customizers.
+    ///   - fileID: Where the parameter is declared, which identifies it. Leave this at its default.
+    ///   - line: Where the parameter is declared, which identifies it. Leave this at its default.
+    ///   - column: Where the parameter is declared, which identifies it. Leave this at its default.
+    public init(
+        wrappedValue: Value,
+        _ label: String,
+        minimum: Value,
+        maximum: Value,
+        step: Double? = nil,
+        unit: String? = nil,
+        axisLabels: Value.AxisLabels? = nil,
+        description: String? = nil,
+        fileID: String = #fileID,
+        line: Int = #line,
+        column: Int = #column
+    ) where Value: VectorParameterValue {
+        self.init(label: label, defaultValue: wrappedValue, description: description,
+                  minimum: minimum, maximum: maximum, step: step.map(Value.init),
+                  unit: unit, axisLabels: axisLabels.map(Value.axisLabelList),
+                  key: ParameterDescriptor.key(label: label, fileID: fileID, line: line, column: column))
+    }
+
+    /// Creates a vector parameter with a label, a default value, and how a customizer presents its
+    /// fields.
+    ///
+    /// ```swift
+    /// @Parameter("Size", unit: "mm", axisLabels: ("Width", "Height")) var size = Vector2D(60, 40)
+    /// ```
+    ///
+    /// - Parameters:
+    ///   - wrappedValue: The default value.
+    ///   - label: What a customizer calls the parameter.
+    ///   - step: The increment a customizer steps each axis by.
+    ///   - unit: What a customizer shows after the fields, such as `"mm"`.
+    ///   - axisLabels: What a customizer calls each axis's field, in place of X, Y and Z.
+    ///   - description: A short explanation of what the parameter controls, shown by customizers.
+    ///   - fileID: Where the parameter is declared, which identifies it. Leave this at its default.
+    ///   - line: Where the parameter is declared, which identifies it. Leave this at its default.
+    ///   - column: Where the parameter is declared, which identifies it. Leave this at its default.
+    public init(
+        wrappedValue: Value,
+        _ label: String,
+        step: Double? = nil,
+        unit: String? = nil,
+        axisLabels: Value.AxisLabels? = nil,
+        description: String? = nil,
+        fileID: String = #fileID,
+        line: Int = #line,
+        column: Int = #column
+    ) where Value: VectorParameterValue {
+        self.init(label: label, defaultValue: wrappedValue, description: description,
+                  minimum: nil, maximum: nil, step: step.map(Value.init),
+                  unit: unit, axisLabels: axisLabels.map(Value.axisLabelList),
+                  key: ParameterDescriptor.key(label: label, fileID: fileID, line: line, column: column))
+    }
+
     private init(
         label: String, defaultValue: Value, description: String?, minimum: Value?, maximum: Value?, step: Value?,
-        unit: String?, multiline: Bool = false, maxLength: Int? = nil, key: String
+        unit: String?, multiline: Bool = false, maxLength: Int? = nil, axisLabels: [String]? = nil, key: String
     ) {
         self.label = label
         self.key = key
@@ -257,6 +370,7 @@ import Foundation
         self.unit = unit
         self.multiline = multiline
         self.maxLength = maxLength
+        self.axisLabels = axisLabels
         ParameterRecorder.current?.recordDeclaration(descriptor)
     }
 
@@ -282,7 +396,8 @@ import Foundation
             unit: unit,
             description: description,
             multiline: multiline,
-            maxLength: maxLength
+            maxLength: maxLength,
+            axisLabels: axisLabels
         )
     }
 }

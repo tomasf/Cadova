@@ -542,6 +542,58 @@ struct ParameterTests {
         #expect(encoded?[2]["multiline"] == nil && encoded?[2]["maxLength"] == nil)
     }
 
+    @Test func `Vectors are written and read as components separated by commas`() {
+        #expect(Vector3D(40, 30, 12.5).parameterString == "40.0,30.0,12.5")
+        #expect(Vector3D(parameterString: "40,30,12.5") == Vector3D(40, 30, 12.5))
+        #expect(Vector2D(parameterString: " -1.5 , 2 ") == Vector2D(-1.5, 2))
+        #expect(Vector2D(parameterString: Vector2D(3, -4).parameterString) == Vector2D(3, -4))
+        #expect(Vector2D(parameterString: "1,2,3") == nil)
+        #expect(Vector3D(parameterString: "1,2") == nil)
+        #expect(Vector3D(parameterString: "1,,3") == nil)
+        #expect(Vector3D(parameterString: "1,x,3") == nil)
+        #expect(Vector2D(parameterString: "1,nan") == nil)
+    }
+
+    @Test func `Chosen vector values are parsed as vectors`() {
+        @Parameter("Size") var size = Vector3D(1, 2, 3)
+        @Parameter("Offset") var offset = Vector2D(1, 2)
+        var environment = EnvironmentValues.defaultEnvironment
+        environment.parameterValues = [_size.key: "4,5,6", _offset.key: "7"]
+
+        environment.whileCurrent {
+            #expect(size == Vector3D(4, 5, 6))
+            #expect(offset == Vector2D(1, 2)) // Too few components leaves the default
+        }
+    }
+
+    @Test func `Vector parameters describe their ranges, unit and axis labels`() throws {
+        @Parameter("Size", in: 1...200, step: 0.5, unit: "mm", axisLabels: ("W", "D", "H"), description: "Outer size")
+        var size = Vector3D(40, 30, 12)
+        @Parameter("Offset", minimum: [-10, 0], maximum: [10, 5]) var offset = Vector2D(0, 2)
+        @Parameter("Tilt", unit: "°") var tilt = Vector2D(5, 0)
+        @Parameter("Plain") var plain = Vector3D(1, 2, 3)
+
+        #expect(_size.descriptor.kind == .vector(dimensions: 3))
+        #expect(_size.descriptor.minimum == "1.0,1.0,1.0" && _size.descriptor.maximum == "200.0,200.0,200.0")
+        #expect(_size.descriptor.step == "0.5,0.5,0.5" && _size.descriptor.unit == "mm")
+        #expect(_size.descriptor.axisLabels == ["W", "D", "H"] && _size.descriptor.description == "Outer size")
+        #expect(_offset.descriptor.kind == .vector(dimensions: 2))
+        #expect(_offset.descriptor.minimum == "-10.0,0.0" && _offset.descriptor.maximum == "10.0,5.0")
+        #expect(_offset.descriptor.step == nil && _offset.descriptor.axisLabels == nil)
+        #expect(_tilt.descriptor.unit == "°" && _tilt.descriptor.minimum == nil)
+        #expect(_plain.descriptor.unit == nil && _plain.descriptor.axisLabels == nil)
+
+        // Customizers read the vectors as arrays of numbers
+        let descriptors = [_size.descriptor, _offset.descriptor, _plain.descriptor]
+        let encoded = try JSONSerialization.jsonObject(with: JSONEncoder().encode(descriptors)) as? [[String: Any]]
+        #expect(encoded?[0]["type"] as? String == "vector" && encoded?[0]["dimensions"] as? Int == 3)
+        #expect(encoded?[0]["default"] as? [Double] == [40, 30, 12])
+        #expect(encoded?[0]["minimum"] as? [Double] == [1, 1, 1] && encoded?[0]["step"] as? [Double] == [0.5, 0.5, 0.5])
+        #expect(encoded?[0]["axisLabels"] as? [String] == ["W", "D", "H"])
+        #expect(encoded?[1]["minimum"] as? [Double] == [-10, 0] && encoded?[1]["dimensions"] as? Int == 2)
+        #expect(encoded?[2]["axisLabels"] == nil && encoded?[2]["minimum"] == nil)
+    }
+
     @Test func `Catalog collects parameters from every model without writing files`() async throws {
         let tempDir = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)

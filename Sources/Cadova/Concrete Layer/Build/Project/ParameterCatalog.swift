@@ -14,6 +14,7 @@ internal struct ParameterDescriptor: Sendable, Hashable {
     let description: String?
     var multiline: Bool = false
     var maxLength: Int? = nil
+    var axisLabels: [String]? = nil
 }
 
 extension ParameterDescriptor {
@@ -297,7 +298,7 @@ internal final class ParameterCatalog: Sendable {
 
 extension ParameterDescriptor: Encodable {
     private enum CodingKeys: String, CodingKey {
-        case key, label, type, options, unit, description, multiline, maxLength
+        case key, label, type, options, unit, description, multiline, maxLength, dimensions, axisLabels
         case defaultValue = "default", minimum, maximum, step
     }
 
@@ -315,11 +316,15 @@ extension ParameterDescriptor: Encodable {
         case .choice(let options):
             try container.encode("choice", forKey: .type)
             try container.encode(options.map { ["value": $0.value, "label": $0.label] }, forKey: .options)
+        case .vector(let dimensions):
+            try container.encode("vector", forKey: .type)
+            try container.encode(dimensions, forKey: .dimensions)
         }
         try container.encodeIfPresent(unit, forKey: .unit)
         try container.encodeIfPresent(description, forKey: .description)
         if multiline { try container.encode(true, forKey: .multiline) }
         try container.encodeIfPresent(maxLength, forKey: .maxLength)
+        try container.encodeIfPresent(axisLabels, forKey: .axisLabels)
         for (value, key) in [(defaultValue, CodingKeys.defaultValue), (minimum, .minimum), (maximum, .maximum), (step, .step)] {
             guard let value else { continue }
             try encode(value, as: key, in: &container)
@@ -335,6 +340,9 @@ extension ParameterDescriptor: Encodable {
             if let value = Double(string) { return try container.encode(value, forKey: key) }
         case .boolean:
             if let value = Bool(parameterString: string) { return try container.encode(value, forKey: key) }
+        case .vector:
+            let components = string.split(separator: ",").compactMap { Double($0) }
+            if !components.isEmpty { return try container.encode(components, forKey: key) }
         case .text, .choice, .color:
             break
         }

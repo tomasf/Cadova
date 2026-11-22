@@ -2,8 +2,9 @@ import Foundation
 
 /// A type that can be used as a customizer parameter value.
 ///
-/// Cadova provides conformances for `Int`, `Double`, `Bool`, `String`, `Angle` and ``Color``. For
-/// an enum whose cases a customizer offers to pick from, use ``ParameterChoice``.
+/// Cadova provides conformances for `Int`, `Double`, `Bool`, `String`, `Angle`, ``Color``,
+/// `Vector2D` and `Vector3D`. For an enum whose cases a customizer offers to pick from, use
+/// ``ParameterChoice``.
 ///
 public protocol ParameterValue: Sendable {
     /// Creates a value by parsing a string representation, as a customizer provides it.
@@ -33,6 +34,8 @@ internal enum ParameterKind: Sendable, Hashable {
     case text
     /// One of a fixed set of options.
     case choice ([Option])
+    /// A vector of decimal numbers, one for each axis.
+    case vector (dimensions: Int)
 
     /// One of the values a choice offers: the string that identifies it, as `parameterString` writes
     /// it, and what a customizer calls it
@@ -238,4 +241,67 @@ internal extension ParameterChoice {
     static var parameterKind: ParameterKind {
         .choice(allCases.map { .init(value: $0.parameterString, label: $0.displayName) })
     }
+}
+
+/// A vector that a customizer offers as a group of number fields, one for each axis.
+///
+/// `Vector2D` and `Vector3D` conform. A customizer labels the fields X, Y and Z unless the parameter
+/// gives labels of its own, and applies a parameter's range, step and unit to every axis:
+///
+/// ```swift
+/// @Parameter("Size", in: 1...200, unit: "mm", axisLabels: ("W", "D", "H"))
+/// var size = Vector3D(40, 30, 12)
+/// ```
+///
+public protocol VectorParameterValue: ParameterValue, Vector {
+    /// The labels a customizer gives the vector's fields: a tuple with a string for each axis.
+    associatedtype AxisLabels: Sendable
+
+    /// The labels as an array, in the order of the axes.
+    @_spi(ParameterInternals) static func axisLabelList(_ labels: AxisLabels) -> [String]
+}
+
+public extension VectorParameterValue {
+    // Library evolution needs a default for an SPI requirement
+    @_spi(ParameterInternals) static func axisLabelList(_ labels: AxisLabels) -> [String] { [] }
+
+    /// Parses a vector from its components separated by commas, such as `"40,30,12"`.
+    @_spi(ParameterInternals) init?(parameterString: String) {
+        let components = parameterString.split(separator: ",", omittingEmptySubsequences: false).map {
+            Double($0.trimmingCharacters(in: .whitespaces))
+        }
+        guard components.count == Self.elementCount else { return nil }
+        let values = components.compactMap { $0 }.filter(\.isFinite)
+        guard values.count == Self.elementCount else { return nil }
+        self.init(elements: values)
+    }
+
+    /// The vector's components separated by commas.
+    @_spi(ParameterInternals) var parameterString: String {
+        (0..<Self.elementCount).map { String(self[$0]) }.joined(separator: ",")
+    }
+}
+
+extension Vector2D: VectorParameterValue {
+    public typealias AxisLabels = (String, String)
+
+    @_spi(ParameterInternals) public static func axisLabelList(_ labels: AxisLabels) -> [String] {
+        [labels.0, labels.1]
+    }
+}
+
+extension Vector2D: KnownParameterValue {
+    static var parameterKind: ParameterKind { .vector(dimensions: 2) }
+}
+
+extension Vector3D: VectorParameterValue {
+    public typealias AxisLabels = (String, String, String)
+
+    @_spi(ParameterInternals) public static func axisLabelList(_ labels: AxisLabels) -> [String] {
+        [labels.0, labels.1, labels.2]
+    }
+}
+
+extension Vector3D: KnownParameterValue {
+    static var parameterKind: ParameterKind { .vector(dimensions: 3) }
 }
