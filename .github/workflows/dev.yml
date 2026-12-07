@@ -9,8 +9,12 @@ on:
 jobs:
   build:
     strategy:
+      fail-fast: false
       matrix:
-        os: [macos-26, ubuntu-24.04, windows-latest]
+        # windows-latest moved to Visual Studio 2026, whose STL requires Clang 22. Swift's
+        # toolchains ship Clang 21, so C++ no longer compiles there; windows-2022 still has
+        # Visual Studio 2022.
+        os: [macos-26, ubuntu-24.04, windows-2022]
 
     runs-on: ${{ matrix.os }}
 

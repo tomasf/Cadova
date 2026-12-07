@@ -34,7 +34,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-26, ubuntu-latest, windows-latest]
+        # windows-2022 rather than windows-latest: see dev.yml
+        os: [macos-26, ubuntu-latest, windows-2022]
 
     runs-on: ${{ matrix.os }}
 
