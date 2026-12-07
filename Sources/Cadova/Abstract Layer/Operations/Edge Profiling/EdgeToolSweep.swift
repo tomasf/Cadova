@@ -56,13 +56,16 @@ internal enum EdgeToolSweep {
     /// Returns the swept tool solid for the given edge, or nil if the edge is degenerate.
     ///
     /// For open edges, `startRetraction`/`endRetraction` pull the terminal cross-sections
-    /// inward along the chain, making room for corner patches at junctions.
+    /// inward along the chain, making room for corner patches at junctions, and
+    /// `startExtension`/`endExtension` push them outward past the chain's ends.
     static func tool(
         for edge: FoundEdge,
         shape: EdgeShape,
         segmentation: Segmentation,
         startRetraction: Double = 0,
-        endRetraction: Double = 0
+        endRetraction: Double = 0,
+        startExtension: Double = 0,
+        endExtension: Double = 0
     ) -> SweptTool? {
         let relativeFloor = (edge.segments.map(\.length).max() ?? 0) * Self.relativeDegenerateSegmentFactor
         let lengthFloor = max(Self.degenerateSegmentLength, relativeFloor)
@@ -70,6 +73,7 @@ internal enum EdgeToolSweep {
         let isClosed = edge.isClosed
         if !isClosed {
             segments = retracted(segments, start: startRetraction, end: endRetraction)
+            segments = extended(segments, start: startExtension, end: endExtension)
         }
         guard !segments.isEmpty else { return nil }
 
@@ -316,7 +320,7 @@ internal enum EdgeToolSweep {
         let mesh = Mesh(
             faces: faces,
             name: "Cadova.EdgeToolSweep",
-            cacheParameters: edge, shape, segmentation, startRetraction, endRetraction
+            cacheParameters: edge, shape, segmentation, startRetraction, endRetraction, startExtension, endExtension
         )
         return SweptTool(
             geometry: mesh.correctingFaceWinding(),

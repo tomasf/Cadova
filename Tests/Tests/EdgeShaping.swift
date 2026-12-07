@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import Manifold3D
 @testable import Cadova
 
 private func lShape() -> any Geometry2D {
@@ -424,6 +425,51 @@ struct EdgeShapingTests {
         try await result.expectEquals(goldenFile: "edge-shaping/crease-crossing")
     }
 
+    @Test func `filleting corners of a sliced plate leaves no flaps on its caps`() async throws {
+        // Issue #56: cutters ending flush with the plate's top and bottom faces left zero-thickness
+        // flaps of those faces sticking out into the slots
+        let angle: Angle = atan(200.0 / 260)
+        let result = Box(x: 200, y: 260, z: 12)
+            .aligned(at: .centerXY)
+            .subtracting {
+                Box(x: 20, y: 400, z: 12).aligned(at: .centerXY).rotated(z: angle)
+                Box(x: 20, y: 400, z: 12).aligned(at: .centerXY).rotated(z: -angle)
+                Box(x: 20, y: 200, z: 12).aligned(at: .centerX)
+            }
+            .shapingEdges(.fillet(radius: 10), matching: .along(.z))
+
+        let mesh = try await result.evaluationResult.concrete.meshGL()
+        let foldedArea = mesh.foldedCapArea
+        #expect(foldedArea < 1e-6)
+        let partCount = try await result.partCount
+        #expect(partCount == 5)
+    }
+
+    @Test func `cutters stop flush where an edge ends against continuing material`() async throws {
+        // The block's vertical edges end on the plate's top face, which continues past them.
+        // Running the cutters past those ends would notch the plate around each corner.
+        let result = Box(x: 60, y: 60, z: 5)
+            .aligned(at: .centerXY)
+            .adding { Box(20).aligned(at: .centerXY).rotated(z: 17°).translated(z: 5) }
+            .shapingEdges(.fillet(radius: 2), matching: .along(.z))
+
+        let mesh = try await result.evaluationResult.concrete.meshGL()
+        let verticesJustBelowPlateTop = mesh.vertices.filter { $0.z > 4.9 && $0.z < 5 - 1e-6 }
+        #expect(verticesJustBelowPlateTop.isEmpty)
+        let partCount = try await result.partCount
+        #expect(partCount == 1)
+    }
+
+    @Test func `cutters are not extended where shaped edges meet`() async throws {
+        // At a box corner, three shaped edges meet in a corner patch. Their ends aren't
+        // retracted, but they must still count as shared so their cutters stay flush.
+        let manifold = try await Box(10).evaluationResult.concrete
+        let edges = EdgeExtractor.edges(in: manifold, matching: .all)
+        let plan = EdgeJunctionPlanner.plan(edges: edges, shape: .fillet(radius: 2))
+        #expect(plan.edges.count == 12)
+        #expect(plan.sharedEnds.allSatisfy { $0.start && $0.end })
+    }
+
     @Test func `shaping with no matching edges returns the body unchanged`() async throws {
         let result = Sphere(radius: 5).shapingEdges(.chamfer(depth: 1), matching: .all)
         let sphereVolume = try await Sphere(radius: 5).measurements.volume
@@ -432,4 +478,23 @@ struct EdgeShapingTests {
         #expect(volume.equals(sphereVolume, within: 1e-6))
     }
 
+}
+
+private extension Manifold3D.MeshGL where Vector == Vector3D {
+    /// The area of triangles lying in the mesh's lowest or highest horizontal plane but facing
+    /// into the body. A clean mesh has none; a zero-thickness flap on a cap has some.
+    var foldedCapArea: Double {
+        let heights = vertices.map(\.z)
+        guard let bottom = heights.min(), let top = heights.max() else { return 0 }
+        let tolerance = (top - bottom) * 1e-9
+        return triangles.reduce(0.0) { total, triangle in
+            let a = vertices[triangle.a], b = vertices[triangle.b], c = vertices[triangle.c]
+            let zs = [a.z, b.z, c.z]
+            guard let low = zs.min(), let high = zs.max(), high - low <= tolerance else { return total }
+            let upwardArea = ((b - a) × (c - a)).z / 2
+            let isFolded = (abs(low - bottom) <= tolerance && upwardArea > 0)
+                || (abs(high - top) <= tolerance && upwardArea < 0)
+            return isFolded ? total + abs(upwardArea) : total
+        }
+    }
 }

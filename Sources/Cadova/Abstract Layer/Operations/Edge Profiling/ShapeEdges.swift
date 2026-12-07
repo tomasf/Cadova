@@ -124,13 +124,37 @@ private func shapedEdgesNode(
 ) async throws -> D3.Node {
     let plan = EdgeJunctionPlanner.plan(edges: edges, shape: shape)
 
+    // A cutter ending flush with the face its edge stops at leaves the two exactly coplanar,
+    // and the boolean can then leave a zero-thickness flap of that face behind. Where nothing
+    // lies past the end, running the cutter slightly beyond it is harmless and avoids that.
+    // Only lone ends of cutters qualify: fillers add material, so extending one would poke it
+    // out of the face, and ends meeting other shaped edges are joined by corner geometry.
+    let extensionCandidates = plan.edges.indices.map { index in
+        let edge = plan.edges[index]
+        let retraction = plan.retractions[index]
+        let shared = plan.sharedEnds[index]
+        guard edge.isConvex, !edge.isClosed else { return ChainEndFlags() }
+        return ChainEndFlags(
+            start: !shared.start && retraction.start == 0,
+            end: !shared.end && retraction.end == 0
+        )
+    }
+    let freeEnds = extensionCandidates.contains(where: \.any)
+        ? EdgeExtractor.freeEnds(
+            of: plan.edges, candidates: extensionCandidates,
+            in: try await context.result(for: bodyNode).concrete
+        )
+        : plan.edges.map { _ in ChainEndFlags() }
+
     let tools = plan.edges.enumerated().map { index, edge in
         EdgeToolSweep.tool(
             for: edge,
             shape: shape,
             segmentation: segmentation,
             startRetraction: plan.retractions[index].start,
-            endRetraction: plan.retractions[index].end
+            endRetraction: plan.retractions[index].end,
+            startExtension: freeEnds[index].start ? EdgeToolSweep.faceOvershoot : 0,
+            endExtension: freeEnds[index].end ? EdgeToolSweep.faceOvershoot : 0
         )
     }
 

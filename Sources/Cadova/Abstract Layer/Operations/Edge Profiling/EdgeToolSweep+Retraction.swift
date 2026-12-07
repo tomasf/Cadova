@@ -42,6 +42,30 @@ internal extension EdgeToolSweep {
         return Array(result)
     }
 
+    /// Lengthens an open chain past its ends, along its first and last segments.
+    static func extended(_ segments: [EdgeSegment], start: Double, end: Double) -> [EdgeSegment] {
+        guard start > 0 || end > 0, let first = segments.first, let last = segments.last else { return segments }
+        var result = segments
+        if start > 0 {
+            result[0] = EdgeSegment(
+                start: first.start - first.direction.unitVector * start,
+                end: result[0].end,
+                leftFaceNormal: first.leftFaceNormal,
+                rightFaceNormal: first.rightFaceNormal
+            )
+        }
+        if end > 0 {
+            let lastIndex = result.count - 1
+            result[lastIndex] = EdgeSegment(
+                start: result[lastIndex].start,
+                end: last.end + last.direction.unitVector * end,
+                leftFaceNormal: last.leftFaceNormal,
+                rightFaceNormal: last.rightFaceNormal
+            )
+        }
+        return result
+    }
+
     /// Splits segments at the given arc-length positions along the chain, so that rings can
     /// exist there. Positions outside an open chain are ignored; positions on a closed chain
     /// wrap around. Cuts landing within a small tolerance of an existing joint are skipped.

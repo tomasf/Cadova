@@ -35,6 +35,8 @@ internal enum EdgeJunctionPlanner {
     struct Plan {
         var edges: [FoundEdge]
         var retractions: [Retraction]  // parallel to edges
+        /// Which ends meet another shaped edge's end, whether or not a patch joins them.
+        var sharedEnds: [ChainEndFlags]  // parallel to edges
         var patches: [Patch]
     }
 
@@ -45,10 +47,14 @@ internal enum EdgeJunctionPlanner {
         }
 
         var retractions = [Retraction](repeating: Retraction(), count: edges.count)
+        var sharedEnds = [ChainEndFlags](repeating: ChainEndFlags(), count: edges.count)
         var patches: [Patch] = []
 
         for (position, ends) in junctions(in: edges) {
             guard ends.count >= 2 else { continue }
+            for end in ends {
+                if end.atStart { sharedEnds[end.edgeIndex].start = true } else { sharedEnds[end.edgeIndex].end = true }
+            }
             let convexities = Set(ends.map { edges[$0.edgeIndex].isConvex })
             // Junctions where cuts meet fills are left as flush ends
             guard convexities.count == 1, let isConvex = convexities.first else { continue }
@@ -60,7 +66,7 @@ internal enum EdgeJunctionPlanner {
             patches.append(patch)
         }
 
-        return Plan(edges: edges, retractions: retractions, patches: patches)
+        return Plan(edges: edges, retractions: retractions, sharedEnds: sharedEnds, patches: patches)
     }
 
     // MARK: - Junction discovery
