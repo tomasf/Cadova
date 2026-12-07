@@ -1,5 +1,5 @@
 {
-  "originHash" : "e9374278ee94b3def90e9caaf6c30fd2a994ca53fd323fda14696ba53b4f07ee",
+  "originHash" : "2ed05c19f5dc16e7215043bed3f71243fd9c10f58c0ff68c6bfc590589dbea0a",
   "pins" : [
     {
       "identity" : "apus",
@@ -24,8 +24,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/tomasf/manifold-swift.git",
       "state" : {
-        "revision" : "820a720601c0b5349f3d61a47c48702bdaa74908",
-        "version" : "1.2.0"
+        "revision" : "fd2c72caba9ddb7bbc0c599af5e0888254e24492",
+        "version" : "1.2.1"
       }
     },
     {
