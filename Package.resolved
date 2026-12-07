@@ -15,8 +15,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/tomasf/CadovaLiveLink.git",
       "state" : {
-        "revision" : "4e6cdee60cecf1cde2204578485445533ad0324b",
-        "version" : "0.2.1"
+        "revision" : "d58658eafbde78fc904105f7d936b2ab28ee996b",
+        "version" : "0.2.2"
       }
     },
     {
